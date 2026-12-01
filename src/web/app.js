@@ -1440,6 +1440,14 @@ function app() {
       return this.processosComDocumentos.has(String(valor));
     },
 
+    // Mesma checagem de numeroProcessoTemDocumentos(), mas para o resumo
+    // simplificado da busca global, onde a chave do campo é o rótulo fixo
+    // "Processo" (ver simplificarResultadosBusca()) em vez do nome real da
+    // coluna do banco.
+    rotuloResumoSimplesTemDocumentos(rotulo, valor) {
+      return rotulo === 'Processo' && this.numeroProcessoTemDocumentos(valor);
+    },
+
     abrirDetalheIndice(indice) {
       if (!this.linhas[indice]) return;
       this.abrirDetalheRegistro({
@@ -1448,6 +1456,21 @@ function app() {
         colunas: this.colunasOriginais,
         contextoLinhas: this.linhas,
         indice,
+      });
+    },
+
+    // Abre o modal de detalhe a partir de um resultado de busca global
+    // (card/linha simplificados ou avançados) — equivalente ao
+    // abrirDetalheIndice(), mas para registros fora da listagem paginada
+    // de uma única tabela (this.linhas).
+    abrirDetalheBusca(tabela, registro, colunas, contextoLinhas, indice) {
+      if (!registro) return;
+      this.abrirDetalheRegistro({
+        tabela,
+        registro,
+        colunas: colunas || [],
+        contextoLinhas: contextoLinhas || [registro],
+        indice: Number.isInteger(indice) ? indice : 0,
       });
     },
 
