@@ -9,6 +9,7 @@ from src.documentos import (
     DocumentosDesabilitadosError,
     NomeArquivoInvalidoError,
     NumeroProcessoInvalidoError,
+    diretorio_base_acessivel,
     diretorio_base_configurado,
     gerar_zip_processo,
     listar_documentos_processo,
@@ -41,6 +42,24 @@ def test_diretorio_base_configurado_retorna_none_quando_desabilitado(monkeypatch
 
 def test_diretorio_base_configurado_retorna_path_quando_habilitado(pasta_base):
     assert diretorio_base_configurado() == pasta_base
+
+
+def test_diretorio_base_acessivel_retorna_false_quando_desabilitado(monkeypatch):
+    monkeypatch.setitem(docmod.CONFIG, "documentos", {"diretorio_base": "", "habilitado": False})
+    assert diretorio_base_acessivel() is False
+
+
+def test_diretorio_base_acessivel_retorna_true_quando_existe(pasta_base):
+    assert diretorio_base_acessivel() is True
+
+
+def test_diretorio_base_acessivel_retorna_false_quando_caminho_nao_existe(tmp_path, monkeypatch):
+    caminho_inexistente = tmp_path / "pasta-que-nao-existe"
+    monkeypatch.setitem(docmod.CONFIG, "documentos", {
+        "diretorio_base": str(caminho_inexistente),
+        "habilitado": True,
+    })
+    assert diretorio_base_acessivel() is False
 
 
 def test_listar_documentos_processo_existente(pasta_base):

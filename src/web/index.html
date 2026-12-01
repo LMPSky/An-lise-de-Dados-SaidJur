@@ -275,6 +275,8 @@
                                       <div class="flex items-center gap-1.5">
                                         <dd
                                           class="simple-field-value"
+                                          :class="campoNome === 'Processo' ? 'text-primary cursor-pointer hover:underline' : ''"
+                                          @click="if(campoNome === 'Processo') abrirDetalheRegistro({ tabela: item.tabela, registro: item.registro, colunas: item.colunas, contextoLinhas: [item.registro], indice: 0 })"
                                           x-text="campoValor"
                                         ></dd>
                                         <button
@@ -309,9 +311,9 @@
                                     <div class="mt-0.5 flex items-center gap-1.5">
                                       <dd
                                         class="break-words"
-                                        :class="ehFkValidoNaTabela(item.tabela, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900'"
+                                        :class="ehFkValidoNaTabela(item.tabela, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : (ehColunaNumeroProcesso(campo.nome) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900')"
                                         :title="exibirValor(item.tabela, campo.nome, campo.valor)"
-                                        @click="if(ehFkValidoNaTabela(item.tabela, campo.nome, campo.valor)) abrirFk($event, item.tabela, campo.nome, campo.valor)"
+                                        @click="if(ehFkValidoNaTabela(item.tabela, campo.nome, campo.valor)) { abrirFk($event, item.tabela, campo.nome, campo.valor); } else if(ehColunaNumeroProcesso(campo.nome)) { abrirDetalheRegistro({ tabela: item.tabela, registro: item.registro, colunas: item.colunas, contextoLinhas: [item.registro], indice: 0 }); }"
                                         x-text="exibirComLabel(item.tabela, campo.nome, campo.valor)"
                                       ></dd>
                                       <button
@@ -359,7 +361,11 @@
                                 <template x-for="col in colunasBuscaGrupo(grupo, linha).map(c => c.nome || c)" :key="col">
                                   <td class="px-3 py-1.5 max-w-xs truncate" :title="exibirValor(grupo.tabela, col, linha[col])">
                                     <span class="flex items-center gap-1.5">
-                                      <span x-text="exibirComLabel(grupo.tabela, col, linha[col])"></span>
+                                      <span
+                                        :class="ehColunaNumeroProcesso(col) ? 'text-primary cursor-pointer hover:underline' : ''"
+                                        @click.stop="if(ehColunaNumeroProcesso(col)) abrirDetalheRegistro({ tabela: grupo.tabela, registro: linha, colunas: colunasBuscaGrupo(grupo, linha), contextoLinhas: grupo.registros, indice: idx })"
+                                        x-text="exibirComLabel(grupo.tabela, col, linha[col])"
+                                      ></span>
                                       <button
                                         x-show="ehColunaNumeroProcesso(col) && numeroProcessoTemDocumentos(linha[col])"
                                         type="button"
@@ -393,8 +399,11 @@
                                     <span class="flex items-center gap-1 min-w-0">
                                       <span class="text-xs text-gray-500 shrink-0" x-text="(campo.rotulo || exibirNomeCampo(campo.nome)) + ':'"></span>
                                       <span
+                                      <span
                                         class="text-xs font-semibold truncate max-w-xs"
+                                        :class="ehColunaNumeroProcesso(campo.nome) ? 'text-primary cursor-pointer hover:underline' : ''"
                                         :title="exibirValor(grupo.tabela, campo.nome, campo.valor)"
+                                        @click.stop="if(ehColunaNumeroProcesso(campo.nome)) abrirDetalheRegistro({ tabela: grupo.tabela, registro: linha, colunas: colunasBuscaGrupo(grupo, linha), contextoLinhas: grupo.registros, indice: idx })"
                                         x-text="exibirComLabel(grupo.tabela, campo.nome, campo.valor)"
                                       ></span>
                                       <button
@@ -433,9 +442,9 @@
                                     <div class="mt-0.5 flex items-center gap-1.5">
                                       <dd
                                         class="break-words"
-                                        :class="ehFkValidoNaTabela(grupo.tabela, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900'"
+                                        :class="ehFkValidoNaTabela(grupo.tabela, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : (ehColunaNumeroProcesso(campo.nome) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900')"
                                         :title="exibirValor(grupo.tabela, campo.nome, campo.valor)"
-                                        @click="if(ehFkValidoNaTabela(grupo.tabela, campo.nome, campo.valor)) abrirFk($event, grupo.tabela, campo.nome, campo.valor)"
+                                        @click="if(ehFkValidoNaTabela(grupo.tabela, campo.nome, campo.valor)) { abrirFk($event, grupo.tabela, campo.nome, campo.valor); } else if(ehColunaNumeroProcesso(campo.nome)) { abrirDetalheRegistro({ tabela: grupo.tabela, registro: linha, colunas: colunasBuscaGrupo(grupo, linha), contextoLinhas: grupo.registros, indice: idx }); }"
                                         x-text="exibirComLabel(grupo.tabela, campo.nome, campo.valor)"
                                       ></dd>
                                       <button
@@ -655,7 +664,11 @@
                       <template x-for="col in colunasExibidas" :key="col.nome">
                         <td class="px-3 py-1.5 max-w-xs" :class="ehFkValido(col.nome, linha[col.nome]) ? 'cursor-pointer hover:bg-blue-200' : ''" @click="if(ehFkValido(col.nome, linha[col.nome])) abrirFk($event, tabelaSelecionada, col.nome, linha[col.nome])">
                           <div :title="exibirValor(tabelaSelecionada, col.nome, linha[col.nome])" class="flex items-center gap-1.5">
-                            <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
+                            <span
+                              :class="ehColunaNumeroProcesso(col.nome) ? 'text-primary cursor-pointer hover:underline' : ''"
+                              @click.stop="if(ehColunaNumeroProcesso(col.nome)) abrirDetalheIndice(indice)"
+                              x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"
+                            ></span>
                             <button
                               x-show="ehColunaNumeroProcesso(col.nome) && numeroProcessoTemDocumentos(linha[col.nome])"
                               type="button"
@@ -707,8 +720,11 @@
                           <span class="flex items-center gap-1 min-w-0">
                             <span class="text-xs text-gray-500 shrink-0" :class="modoAvancado ? '' : 'font-medium'" x-text="(campo.rotulo || exibirNomeCampo(campo.nome)) + ':'"></span>
                             <span
+                            <span
                               class="text-sm font-semibold truncate max-w-xs"
+                              :class="ehColunaNumeroProcesso(campo.nome) ? 'text-primary cursor-pointer hover:underline' : ''"
                               :title="exibirValor(tabelaSelecionada, campo.nome, campo.valor)"
+                              @click.stop="if(ehColunaNumeroProcesso(campo.nome)) abrirDetalheIndice(indice)"
                               x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"
                             ></span>
                           </span>
@@ -728,9 +744,9 @@
                             <dt class="text-xs font-bold text-gray-500 uppercase tracking-wide truncate" x-text="campo.rotulo || exibirNomeCampo(campo.nome)"></dt>
                             <dd
                               class="mt-0.5 break-words"
-                              :class="[ehFkValidoNaTabela(tabelaSelecionada, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900', modoAvancado ? 'text-xs' : 'text-sm']"
+                              :class="[ehFkValidoNaTabela(tabelaSelecionada, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : (ehColunaNumeroProcesso(campo.nome) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900'), modoAvancado ? 'text-xs' : 'text-sm']"
                               :title="exibirValor(tabelaSelecionada, campo.nome, campo.valor)"
-                              @click="if(ehFkValidoNaTabela(tabelaSelecionada, campo.nome, campo.valor)) abrirFk($event, tabelaSelecionada, campo.nome, campo.valor)"
+                              @click="if(ehFkValidoNaTabela(tabelaSelecionada, campo.nome, campo.valor)) { abrirFk($event, tabelaSelecionada, campo.nome, campo.valor); } else if(ehColunaNumeroProcesso(campo.nome)) { abrirDetalheIndice(indice); }"
                               x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"
                             ></dd>
                           </div>
