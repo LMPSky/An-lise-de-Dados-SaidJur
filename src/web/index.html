@@ -866,7 +866,7 @@
 
             <!-- DOCUMENTOS EXTERNOS DO PROCESSO -->
             <template x-if="documentosHabilitado && detalheNumeroProcesso">
-              <div class="border-t pt-4 mt-2 space-y-2">
+              <div x-ref="secaoDocumentos" class="border-t pt-4 mt-2 space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <p class="text-xs font-bold text-gray-600 uppercase">📁 Documentos do Processo</p>
                   <template x-if="!documentosCarregando && !documentosErro && documentosArquivos.length > 0">

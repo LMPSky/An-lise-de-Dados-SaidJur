@@ -1459,7 +1459,7 @@ function app() {
       });
     },
 
-    abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice }) {
+    abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice, focoDocumentos = false }) {
       this.detalheTabela = tabela;
       this.detalheRegistro = registro;
       this.detalheColunas = colunas || [];
@@ -1472,17 +1472,26 @@ function app() {
       if (this.documentosHabilitado && this.detalheNumeroProcesso) {
         this.carregarDocumentosProcesso(this.detalheNumeroProcesso);
       }
+      if (focoDocumentos) {
+        this.$nextTick(() => {
+          this.$refs.secaoDocumentos?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     },
 
     // Ação do ícone 📁 (clicado separadamente do número do processo, para não
-    // disputar espaço/atenção com o texto do valor): sempre abre o modal de
-    // detalhe, que lista a pasta de documentos do processo — mesmo quando há
+    // disputar espaço/atenção com o texto do valor): abre o mesmo modal de
+    // detalhe, mas rola direto até a seção de documentos (focoDocumentos),
+    // já que o clique no ícone expressa intenção de ver/baixar arquivos, não
+    // os demais campos do registro — ao contrário do clique no número do
+    // processo, que abre o modal normalmente, do topo. Mesmo quando há
     // apenas um arquivo, o usuário vê a pasta/listagem primeiro e decide o
     // que baixar (arquivo individual ou tudo em .zip), em vez de o arquivo
     // já ser aberto direto em uma nova aba.
     abrirIconeDocumentos({ tabela, registro, colunas, contextoLinhas, indice }) {
-      this.abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice });
+      this.abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice, focoDocumentos: true });
     },
+
 
     fecharDetalhe() {
       this.detalheAberto = false;
