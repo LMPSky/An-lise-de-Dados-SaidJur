@@ -210,6 +210,12 @@ function app() {
     detalheLinhasContexto: [],
     detalheIndiceContexto: -1,
     detalheColunas: [],
+    // Número de processo resolvido explicitamente por quem abriu o modal
+    // (ex.: clique no ícone 📁 em tabelas como publicationxml/hearingcontrol,
+    // onde o registro não tem uma coluna literal "lawsuitnumber"). Quando
+    // presente, tem prioridade sobre a detecção automática feita por
+    // detalheNumeroProcesso a partir das colunas do próprio registro.
+    detalheNumeroProcessoForcado: null,
 
     // ── Documentos externos do processo ──────────────────────────
     documentosHabilitado: false,
@@ -268,6 +274,11 @@ function app() {
     },
 
     get detalheNumeroProcesso() {
+      // Prioriza o número já resolvido por quem abriu o modal (ex.: ícone 📁
+      // em publicationxml/hearingcontrol/pedidos2lawsuit, onde o registro em
+      // si não tem a coluna "lawsuitnumber"). Sem isso, a seção de
+      // documentos ficava invisível e o modal "caía" só nos detalhes.
+      if (this.detalheNumeroProcessoForcado) return this.detalheNumeroProcessoForcado;
       if (!this.detalheRegistro) return null;
       const chave = Object.keys(this.detalheRegistro).find(
         nome => nome.toLowerCase() === 'lawsuitnumber'
@@ -1472,12 +1483,13 @@ function app() {
       });
     },
 
-    abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice, focoDocumentos = false }) {
+    abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice, focoDocumentos = false, numeroProcesso = null }) {
       this.detalheTabela = tabela;
       this.detalheRegistro = registro;
       this.detalheColunas = colunas || [];
       this.detalheLinhasContexto = contextoLinhas || [];
       this.detalheIndiceContexto = Number.isInteger(indice) ? indice : -1;
+      this.detalheNumeroProcessoForcado = numeroProcesso || null;
       this.detalheAberto = true;
       this.documentosArquivos = [];
       this.documentosErro = null;
@@ -1501,8 +1513,16 @@ function app() {
     // apenas um arquivo, o usuário vê a pasta/listagem primeiro e decide o
     // que baixar (arquivo individual ou tudo em .zip), em vez de o arquivo
     // já ser aberto direto em uma nova aba.
-    abrirIconeDocumentos({ tabela, registro, colunas, contextoLinhas, indice }) {
-      this.abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice, focoDocumentos: true });
+    //
+    // numeroProcesso é repassado explicitamente por quem chamou (todos os
+    // locais em index.html já enviam esse valor): em tabelas sem coluna
+    // literal "lawsuitnumber" (publicationxml, hearingcontrol,
+    // pedidos2lawsuit, ou a categoria genérica "Outros Resultados" da busca
+    // global), detalheNumeroProcesso não conseguiria detectar o número só
+    // olhando para o registro, a seção de documentos nunca seria renderizada
+    // e o clique no ícone parecia simplesmente abrir "Detalhes do Registro".
+    abrirIconeDocumentos({ tabela, registro, colunas, contextoLinhas, indice, numeroProcesso }) {
+      this.abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice, focoDocumentos: true, numeroProcesso });
     },
 
 
@@ -1511,6 +1531,7 @@ function app() {
       this.detalheRegistro = null;
       this.detalheTabela = null;
       this.detalheIndiceContexto = -1;
+      this.detalheNumeroProcessoForcado = null;
       this.documentosArquivos = [];
       this.documentosErro = null;
       this.documentosNumeroCarregado = null;
