@@ -10,6 +10,7 @@ from src.documentos import (
     NomeArquivoInvalidoError,
     NumeroProcessoInvalidoError,
     diretorio_base_configurado,
+    gerar_zip_processo,
     listar_documentos_processo,
     listar_numeros_processo_disponiveis,
     resolver_caminho_arquivo,
@@ -144,3 +145,36 @@ def test_listar_numeros_processo_disponiveis_base_inexistente_retorna_vazio(past
         "habilitado": True,
     })
     assert listar_numeros_processo_disponiveis() == frozenset()
+
+
+class TestGerarZipProcesso:
+    def test_gera_zip_com_todos_os_arquivos(self, pasta_base):
+        import zipfile
+
+        caminho_zip = gerar_zip_processo("0000003-16.2025.5.07.0015")
+        try:
+            assert caminho_zip.is_file()
+            with zipfile.ZipFile(caminho_zip) as zf:
+                nomes = sorted(zf.namelist())
+                assert nomes == ["Processo_0000003_202601011200.pdf", "imagem_1202601011200.png"]
+                assert zf.read("Processo_0000003_202601011200.pdf") == b"conteudo-pdf"
+        finally:
+            caminho_zip.unlink(missing_ok=True)
+
+    def test_processo_sem_pasta_levanta_file_not_found(self, pasta_base):
+        with pytest.raises(FileNotFoundError):
+            gerar_zip_processo("9999999-99.2025.5.07.0015")
+
+    def test_processo_com_pasta_vazia_levanta_file_not_found(self, pasta_base):
+        (pasta_base / "0000050-00.2025.5.07.0015").mkdir()
+        with pytest.raises(FileNotFoundError):
+            gerar_zip_processo("0000050-00.2025.5.07.0015")
+
+    def test_desabilitado_levanta_erro(self, monkeypatch):
+        monkeypatch.setitem(docmod.CONFIG, "documentos", {"diretorio_base": "", "habilitado": False})
+        with pytest.raises(DocumentosDesabilitadosError):
+            gerar_zip_processo("0000003-16.2025.5.07.0015")
+
+    def test_numero_processo_invalido_levanta_erro(self, pasta_base):
+        with pytest.raises(NumeroProcessoInvalidoError):
+            gerar_zip_processo("../etc")

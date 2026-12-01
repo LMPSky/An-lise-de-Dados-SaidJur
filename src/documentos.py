@@ -15,6 +15,9 @@ traversal).
 
 from __future__ import annotations
 
+import os
+import tempfile
+import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -183,3 +186,29 @@ def resolver_caminho_arquivo(numero_processo: str, nome_arquivo: str) -> Path:
         raise FileNotFoundError(f"Arquivo não encontrado: {numero_processo}/{nome_arquivo}")
 
     return caminho
+
+
+def gerar_zip_processo(numero_processo: str) -> Path:
+    """Gera um arquivo .zip temporário com todos os documentos de um processo.
+
+    Usado pelo botão "Baixar tudo" — zipa todos os arquivos da pasta do
+    processo de uma vez, em vez de o usuário precisar baixar um por um.
+    Levanta ``FileNotFoundError`` se o processo não tiver pasta ou não tiver
+    nenhum arquivo. O chamador é responsável por remover o arquivo temporário
+    retornado após enviá-lo (ver rota, que usa ``BackgroundTask``).
+    """
+    pasta = pasta_do_processo(numero_processo)
+    if not pasta.is_dir():
+        raise FileNotFoundError(f"Nenhum documento encontrado para o processo: {numero_processo}")
+
+    arquivos = [item for item in sorted(pasta.iterdir()) if item.is_file()]
+    if not arquivos:
+        raise FileNotFoundError(f"Nenhum documento encontrado para o processo: {numero_processo}")
+
+    descritor, caminho_zip_str = tempfile.mkstemp(suffix=".zip")
+    os.close(descritor)
+    caminho_zip = Path(caminho_zip_str)
+    with zipfile.ZipFile(caminho_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        for arquivo in arquivos:
+            zf.write(arquivo, arcname=arquivo.name)
+    return caminho_zip

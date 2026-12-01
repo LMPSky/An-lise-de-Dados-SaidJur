@@ -1475,26 +1475,12 @@ function app() {
     },
 
     // Ação do ícone 📁 (clicado separadamente do número do processo, para não
-    // disputar espaço/atenção com o texto do valor): abre diretamente o(s)
-    // arquivo(s) complementares do processo. Quando há exatamente um arquivo,
-    // o servidor o abre direto em uma nova aba; caso contrário (vários
-    // arquivos, nenhum ainda listado, ou falha ao consultar a API), cai para
-    // o modal de detalhe, que já lista e permite escolher entre os arquivos.
-    async abrirIconeDocumentos({ tabela, registro, colunas, contextoLinhas, indice, numeroProcesso }) {
-      if (!numeroProcesso) return;
-      try {
-        const res = await fetch(`/api/documentos/${encodeURIComponent(numeroProcesso)}`);
-        if (res.ok) {
-          const dados = await res.json();
-          const arquivos = dados.arquivos || [];
-          if (arquivos.length === 1) {
-            window.open(this.urlArquivoDocumento(numeroProcesso, arquivos[0].nome), '_blank');
-            return;
-          }
-        }
-      } catch (e) {
-        // Em caso de falha na consulta, cai para abrir o modal normalmente.
-      }
+    // disputar espaço/atenção com o texto do valor): sempre abre o modal de
+    // detalhe, que lista a pasta de documentos do processo — mesmo quando há
+    // apenas um arquivo, o usuário vê a pasta/listagem primeiro e decide o
+    // que baixar (arquivo individual ou tudo em .zip), em vez de o arquivo
+    // já ser aberto direto em uma nova aba.
+    abrirIconeDocumentos({ tabela, registro, colunas, contextoLinhas, indice }) {
       this.abrirDetalheRegistro({ tabela, registro, colunas, contextoLinhas, indice });
     },
 
@@ -1526,6 +1512,10 @@ function app() {
 
     urlArquivoDocumento(numeroProcesso, nomeArquivo) {
       return `/api/documentos/${encodeURIComponent(numeroProcesso)}/arquivo/${encodeURIComponent(nomeArquivo)}`;
+    },
+
+    urlZipDocumentosProcesso(numeroProcesso) {
+      return `/api/documentos/${encodeURIComponent(numeroProcesso)}/zip`;
     },
 
     formatarTamanhoArquivo(bytes) {

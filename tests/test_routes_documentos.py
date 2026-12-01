@@ -116,3 +116,24 @@ class TestServirArquivo:
             "/api/documentos/0000003-16.2025.5.07.0015/arquivo/..%2F..%2Fconfig.yaml"
         )
         assert resp.status_code in (400, 404)
+
+
+class TestBaixarZipProcesso:
+    def test_baixa_zip_com_todos_os_arquivos(self, client: TestClient) -> None:
+        import io
+        import zipfile
+
+        resp = client.get("/api/documentos/0000003-16.2025.5.07.0015/zip")
+        assert resp.status_code == 200
+        assert resp.headers["content-type"] == "application/zip"
+        with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+            assert zf.namelist() == ["Processo_exemplo.pdf"]
+            assert zf.read("Processo_exemplo.pdf") == b"conteudo-pdf"
+
+    def test_processo_sem_documentos_retorna_404(self, client: TestClient) -> None:
+        resp = client.get("/api/documentos/9999999-99.2025.5.07.0015/zip")
+        assert resp.status_code == 404
+
+    def test_desabilitado_retorna_404(self, client_desabilitado: TestClient) -> None:
+        resp = client_desabilitado.get("/api/documentos/0000003-16.2025.5.07.0015/zip")
+        assert resp.status_code == 404
