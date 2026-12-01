@@ -7,6 +7,7 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from src.documentos import (
@@ -14,6 +15,7 @@ from src.documentos import (
     NomeArquivoInvalidoError,
     NumeroProcessoInvalidoError,
     diretorio_base_configurado,
+    gerar_zip_processo,
     listar_documentos_processo,
     listar_numeros_processo_disponiveis,
     resolver_caminho_arquivo,
@@ -93,3 +95,29 @@ async def get_arquivo_documento(numero_processo: str, nome_arquivo: str) -> File
         raise HTTPException(status_code=500, detail=f"Falha ao abrir arquivo: {exc}") from exc
 
     return FileResponse(str(caminho), filename=caminho.name)
+
+
+@router.get(
+    "/documentos/{numero_processo}/zip",
+    summary="Baixa todos os documentos de um processo em um único arquivo .zip",
+)
+async def get_zip_documentos_processo(numero_processo: str) -> FileResponse:
+    """Gera e serve um .zip com todos os arquivos da pasta de um processo."""
+    try:
+        caminho_zip = await run_in_threadpool(gerar_zip_processo, numero_processo)
+    except DocumentosDesabilitadosError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except NumeroProcessoInvalidoError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Falha ao gerar zip de documentos do processo '%s'", numero_processo)
+        raise HTTPException(status_code=500, detail=f"Falha ao gerar zip: {exc}") from exc
+
+    return FileResponse(
+        str(caminho_zip),
+        filename=f"{numero_processo}.zip",
+        media_type="application/zip",
+        background=BackgroundTask(lambda: caminho_zip.unlink(missing_ok=True)),
+    )
