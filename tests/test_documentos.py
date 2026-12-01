@@ -11,6 +11,7 @@ from src.documentos import (
     NumeroProcessoInvalidoError,
     diretorio_base_configurado,
     listar_documentos_processo,
+    listar_numeros_processo_disponiveis,
     resolver_caminho_arquivo,
 )
 
@@ -100,3 +101,46 @@ def test_resolver_caminho_arquivo_nao_escapa_diretorio_base(pasta_base, tmp_path
 
     with pytest.raises((NumeroProcessoInvalidoError, FileNotFoundError)):
         resolver_caminho_arquivo("..", "segredo.txt")
+
+
+@pytest.fixture(autouse=True)
+def _reset_cache_numeros_disponiveis():
+    """Evita que o cache (TTL) do módulo vaze entre testes."""
+    docmod._CACHE_NUMEROS_DISPONIVEIS = None
+    yield
+    docmod._CACHE_NUMEROS_DISPONIVEIS = None
+
+
+def test_listar_numeros_processo_disponiveis_desabilitado_retorna_vazio(monkeypatch):
+    monkeypatch.setitem(docmod.CONFIG, "documentos", {"diretorio_base": "", "habilitado": False})
+    assert listar_numeros_processo_disponiveis() == frozenset()
+
+
+def test_listar_numeros_processo_disponiveis_lista_apenas_subpastas(pasta_base):
+    # Arquivo solto na base (não é subpasta) não deve aparecer na listagem.
+    (pasta_base / "nao_e_processo.txt").write_bytes(b"x")
+    outro_processo = pasta_base / "0000099-00.2025.5.07.0015"
+    outro_processo.mkdir()
+
+    resultado = listar_numeros_processo_disponiveis()
+
+    assert resultado == frozenset({"0000003-16.2025.5.07.0015", "0000099-00.2025.5.07.0015"})
+
+
+def test_listar_numeros_processo_disponiveis_usa_cache(pasta_base):
+    primeira = listar_numeros_processo_disponiveis()
+    # Cria uma nova pasta depois da primeira chamada: dentro do TTL, o
+    # resultado em cache (sem a nova pasta) deve continuar sendo retornado.
+    (pasta_base / "0000100-00.2025.5.07.0015").mkdir()
+
+    segunda = listar_numeros_processo_disponiveis()
+
+    assert segunda == primeira
+
+
+def test_listar_numeros_processo_disponiveis_base_inexistente_retorna_vazio(pasta_base, monkeypatch):
+    monkeypatch.setitem(docmod.CONFIG, "documentos", {
+        "diretorio_base": str(pasta_base / "nao-existe"),
+        "habilitado": True,
+    })
+    assert listar_numeros_processo_disponiveis() == frozenset()

@@ -15,6 +15,7 @@ from src.documentos import (
     NumeroProcessoInvalidoError,
     diretorio_base_configurado,
     listar_documentos_processo,
+    listar_numeros_processo_disponiveis,
     resolver_caminho_arquivo,
 )
 
@@ -29,6 +30,22 @@ logger = logging.getLogger("saidjur.documentos")
 async def get_status_documentos() -> dict:
     """Retorna se o acesso a documentos externos está habilitado nesta instância."""
     return {"habilitado": diretorio_base_configurado() is not None}
+
+
+@router.get(
+    "/documentos",
+    summary="Lista os números de processo que têm pasta de documentos externos",
+)
+async def get_numeros_processo_com_documentos() -> dict:
+    """Retorna todos os números de processo com pasta de documentos disponível.
+
+    Usado pelo frontend para destacar/linkar em azul o número do processo nas
+    listagens de busca quando há correspondência real com uma pasta — evita
+    uma chamada de API por linha da listagem (a checagem é feita uma única
+    vez contra este conjunto).
+    """
+    numeros = await run_in_threadpool(listar_numeros_processo_disponiveis)
+    return {"numeros_processo": sorted(numeros)}
 
 
 @router.get(

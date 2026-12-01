@@ -217,6 +217,11 @@ function app() {
     documentosArquivos: [],
     documentosErro: null,
     documentosNumeroCarregado: null,
+    // Conjunto (carregado uma única vez) com os números de processo que têm
+    // pasta de documentos real — usado para colorir/linkar o número do
+    // processo nas listagens apenas quando há correspondência confirmada,
+    // sem precisar de uma chamada de API por linha da listagem.
+    processosComDocumentos: new Set(),
 
     // ── Console SQL ──────────────────────────────────────────────
     sqlQuery: 'SELECT * FROM clientes LIMIT 50',
@@ -613,6 +618,20 @@ function app() {
         this.documentosHabilitado = Boolean(dados.habilitado);
       } catch (e) {
         this.documentosHabilitado = false;
+      }
+      if (this.documentosHabilitado) {
+        await this.carregarProcessosComDocumentos();
+      }
+    },
+
+    async carregarProcessosComDocumentos() {
+      try {
+        const res = await fetch('/api/documentos');
+        if (!res.ok) return;
+        const dados = await res.json();
+        this.processosComDocumentos = new Set(dados.numeros_processo || []);
+      } catch (e) {
+        this.processosComDocumentos = new Set();
       }
     },
 
@@ -1387,17 +1406,38 @@ function app() {
 
     // ── Modal de detalhe ─────────────────────────────────────────
 
-    // Verifica se a linha tem um número de processo (lawsuitnumber) preenchido,
-    // usado para exibir o ícone 📁 de documentos externos já na lista de
-    // resultados, antes de abrir o modal de detalhe (não confirma se a pasta
-    // de documentos realmente existe/tem arquivos — isso só é checado ao
-    // abrir o modal, para evitar uma chamada de API por linha da listagem).
+    // Verifica se a linha tem um número de processo (lawsuitnumber) com pasta
+    // de documentos real correspondente (não apenas preenchido) — usado para
+    // exibir o ícone 📁 na lista de resultados já com confirmação real,
+    // já que a lista completa de pastas é carregada uma única vez no início
+    // (ver carregarProcessosComDocumentos), evitando uma chamada de API por
+    // linha da listagem.
     linhaTemNumeroProcesso(linha) {
-      if (!this.documentosHabilitado || !linha) return false;
+      const numero = this.numeroProcessoDaLinha(linha);
+      return numero !== null && this.numeroProcessoTemDocumentos(numero);
+    },
+
+    // Nome da coluna de número de processo, usado tanto na tabela quanto nos
+    // cards para decidir onde aplicar o link azul de documentos.
+    ehColunaNumeroProcesso(nomeColuna) {
+      return Boolean(nomeColuna) && nomeColuna.toLowerCase() === 'lawsuitnumber';
+    },
+
+    numeroProcessoDaLinha(linha) {
+      if (!linha) return null;
       const chave = Object.keys(linha).find(nome => nome.toLowerCase() === 'lawsuitnumber');
-      if (!chave) return false;
+      if (!chave) return null;
       const valor = linha[chave];
-      return valor !== null && valor !== undefined && valor !== '';
+      if (valor === null || valor === undefined || valor === '') return null;
+      return String(valor);
+    },
+
+    // Confirma (contra a lista carregada do servidor) se existe uma pasta de
+    // documentos real para este número de processo — só então o número é
+    // exibido como link azul clicável nas listagens.
+    numeroProcessoTemDocumentos(valor) {
+      if (!this.documentosHabilitado || valor === null || valor === undefined || valor === '') return false;
+      return this.processosComDocumentos.has(String(valor));
     },
 
     abrirDetalheIndice(indice) {

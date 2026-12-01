@@ -603,7 +603,15 @@
                       <template x-for="col in colunasExibidas" :key="col.nome">
                         <td class="px-3 py-1.5 max-w-xs" :class="ehFkValido(col.nome, linha[col.nome]) ? 'cursor-pointer hover:bg-blue-200' : ''" @click="if(ehFkValido(col.nome, linha[col.nome])) abrirFk($event, tabelaSelecionada, col.nome, linha[col.nome])">
                           <div :title="exibirValor(tabelaSelecionada, col.nome, linha[col.nome])">
-                            <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
+                            <template x-if="ehColunaNumeroProcesso(col.nome) && numeroProcessoTemDocumentos(linha[col.nome])">
+                              <a href="#" @click.stop.prevent="abrirDetalheIndice(indice)" title="Processo com documentos complementares — clique para acessar" class="text-blue-600 font-semibold hover:underline">
+                                <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
+                                <span class="text-xs">📁</span>
+                              </a>
+                            </template>
+                            <template x-if="!(ehColunaNumeroProcesso(col.nome) && numeroProcessoTemDocumentos(linha[col.nome]))">
+                              <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
+                            </template>
                             <span x-show="ehFkValido(col.nome, linha[col.nome])" class="text-primary text-lg leading-none"> ⧉</span>
                           </div>
                         </td>
@@ -645,11 +653,23 @@
                         <template x-for="campo in camposCardResumido(linha, colunasExibidas)" :key="campo.nome">
                           <span class="flex items-center gap-1 min-w-0">
                             <span class="text-xs text-gray-500 shrink-0" :class="modoAvancado ? '' : 'font-medium'" x-text="(campo.rotulo || exibirNomeCampo(campo.nome)) + ':'"></span>
-                            <span
-                              class="text-sm font-semibold truncate max-w-xs"
-                              :title="exibirValor(tabelaSelecionada, campo.nome, campo.valor)"
-                              x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"
-                            ></span>
+                            <template x-if="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)">
+                              <a
+                                href="#"
+                                @click.stop.prevent="abrirDetalheIndice(indice)"
+                                title="Processo com documentos complementares — clique para acessar"
+                                class="text-sm font-semibold text-blue-600 hover:underline truncate max-w-xs"
+                              >
+                                <span x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"></span> 📁
+                              </a>
+                            </template>
+                            <template x-if="!(ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor))">
+                              <span
+                                class="text-sm font-semibold truncate max-w-xs"
+                                :title="exibirValor(tabelaSelecionada, campo.nome, campo.valor)"
+                                x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"
+                              ></span>
+                            </template>
                           </span>
                         </template>
                       </div>

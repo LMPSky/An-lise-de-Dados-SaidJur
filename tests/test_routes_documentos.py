@@ -22,6 +22,7 @@ def pasta_base(tmp_path, monkeypatch):
         "diretorio_base": str(base),
         "habilitado": True,
     })
+    docmod._CACHE_NUMEROS_DISPONIVEIS = None
     return base
 
 
@@ -38,6 +39,7 @@ def client_desabilitado(tmp_path, monkeypatch) -> Generator[TestClient, None, No
     import src.documentos as docmod
 
     monkeypatch.setitem(docmod.CONFIG, "documentos", {"diretorio_base": "", "habilitado": False})
+    docmod._CACHE_NUMEROS_DISPONIVEIS = None
 
     from src.api.main import app
 
@@ -55,6 +57,18 @@ class TestStatusDocumentos:
         resp = client_desabilitado.get("/api/documentos/status")
         assert resp.status_code == 200
         assert resp.json() == {"habilitado": False}
+
+
+class TestListarNumerosProcessoDisponiveis:
+    def test_lista_processo_com_pasta(self, client: TestClient) -> None:
+        resp = client.get("/api/documentos")
+        assert resp.status_code == 200
+        assert resp.json() == {"numeros_processo": ["0000003-16.2025.5.07.0015"]}
+
+    def test_desabilitado_retorna_lista_vazia(self, client_desabilitado: TestClient) -> None:
+        resp = client_desabilitado.get("/api/documentos")
+        assert resp.status_code == 200
+        assert resp.json() == {"numeros_processo": []}
 
 
 class TestListarDocumentos:

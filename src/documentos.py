@@ -16,6 +16,7 @@ traversal).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from src.config import CONFIG
@@ -100,6 +101,42 @@ def pasta_do_processo(numero_processo: str) -> Path:
         raise DocumentosDesabilitadosError("Acesso a documentos não está configurado/habilitado.")
     numero = _validar_numero_processo(numero_processo)
     return _resolver_dentro_da_base(base, numero)
+
+
+# Cache do nomes das pastas (= números de processo) existentes no diretório
+# base, para suportar "destacar o número do processo que tem documentos" nas
+# listagens de busca sem precisar de uma chamada de API por linha. TTL curto
+# porque o acervo é migrado aos poucos (novas pastas podem surgir a qualquer
+# momento) mas listar o diretório a cada requisição seria caro conforme o
+# acervo cresce.
+_CACHE_NUMEROS_DISPONIVEIS: tuple[datetime, frozenset[str]] | None = None
+_CACHE_NUMEROS_DISPONIVEIS_TTL = timedelta(seconds=60)
+
+
+def listar_numeros_processo_disponiveis() -> frozenset[str]:
+    """Lista os números de processo (nomes de subpasta) que têm documentos.
+
+    Usado para destacar/linkar o número do processo nas listagens de busca
+    (ex: colorir em azul o número do processo quando há correspondência real
+    com uma pasta de documentos), sem precisar checar processo por processo.
+    Retorna conjunto vazio se a funcionalidade estiver desabilitada.
+    """
+    global _CACHE_NUMEROS_DISPONIVEIS
+
+    agora = datetime.now(UTC)
+    if _CACHE_NUMEROS_DISPONIVEIS is not None:
+        ts, valor = _CACHE_NUMEROS_DISPONIVEIS
+        if agora - ts < _CACHE_NUMEROS_DISPONIVEIS_TTL:
+            return valor
+
+    base = diretorio_base_configurado()
+    if base is None or not base.is_dir():
+        resultado: frozenset[str] = frozenset()
+    else:
+        resultado = frozenset(item.name for item in base.iterdir() if item.is_dir())
+
+    _CACHE_NUMEROS_DISPONIVEIS = (agora, resultado)
+    return resultado
 
 
 def listar_documentos_processo(numero_processo: str) -> list[ArquivoDocumento]:
