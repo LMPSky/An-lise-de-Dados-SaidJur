@@ -272,22 +272,19 @@
                                   <template x-for="[campoNome, campoValor] in Object.entries(item.resumo).filter(([, valor]) => valor !== null && valor !== undefined && String(valor).trim() !== '')" :key="campoNome">
                                     <div class="simple-field">
                                       <dt class="simple-field-label" x-text="campoNome"></dt>
-                                      <dd
-                                        class="simple-field-value"
-                                        x-show="!rotuloResumoSimplesTemDocumentos(campoNome, campoValor)"
-                                        x-text="campoValor"
-                                      ></dd>
-                                      <dd x-show="rotuloResumoSimplesTemDocumentos(campoNome, campoValor)">
-                                        <a
-                                          href="#"
-                                          @click.stop.prevent="abrirDetalheBusca(item.tabela, item.registro, item.colunas, [item.registro], 0)"
-                                          title="Processo com documentos complementares — clique para acessar"
-                                          class="simple-field-value text-blue-600 font-semibold hover:underline"
-                                        >
-                                          <span x-text="campoValor"></span>
-                                          <span class="text-xs">📁</span>
-                                        </a>
-                                      </dd>
+                                      <div class="flex items-center gap-1.5">
+                                        <dd
+                                          class="simple-field-value"
+                                          x-text="campoValor"
+                                        ></dd>
+                                        <button
+                                          x-show="rotuloResumoSimplesTemDocumentos(campoNome, campoValor)"
+                                          type="button"
+                                          @click.stop.prevent="abrirIconeDocumentos({ tabela: item.tabela, registro: item.registro, colunas: item.colunas, contextoLinhas: [item.registro], indice: 0, numeroProcesso: campoValor })"
+                                          title="Abrir documentos complementares do processo"
+                                          class="text-xl leading-none shrink-0 hover:scale-110 transition-transform"
+                                        >📁</button>
+                                      </div>
                                     </div>
                                   </template>
                                 </dl>
@@ -309,28 +306,22 @@
                                 <template x-for="campo in camposCardBuscaGlobalExpandido(item, item.registro)" :key="campo.nome">
                                   <div class="min-w-0">
                                     <dt class="text-xs font-bold text-gray-500 uppercase tracking-wide truncate" x-text="campo.rotulo || exibirNomeCampo(campo.nome)"></dt>
-                                    <template x-if="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)">
-                                      <dd class="mt-0.5 break-words">
-                                        <a
-                                          href="#"
-                                          @click.stop.prevent="abrirDetalheBusca(item.tabela, item.registro, item.colunas, [item.registro], 0)"
-                                          title="Processo com documentos complementares — clique para acessar"
-                                          class="text-blue-600 font-semibold hover:underline"
-                                        >
-                                          <span x-text="exibirComLabel(item.tabela, campo.nome, campo.valor)"></span>
-                                          <span class="text-xs">📁</span>
-                                        </a>
-                                      </dd>
-                                    </template>
-                                    <template x-if="!(ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor))">
+                                    <div class="mt-0.5 flex items-center gap-1.5">
                                       <dd
-                                        class="mt-0.5 break-words"
+                                        class="break-words"
                                         :class="ehFkValidoNaTabela(item.tabela, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900'"
                                         :title="exibirValor(item.tabela, campo.nome, campo.valor)"
                                         @click="if(ehFkValidoNaTabela(item.tabela, campo.nome, campo.valor)) abrirFk($event, item.tabela, campo.nome, campo.valor)"
                                         x-text="exibirComLabel(item.tabela, campo.nome, campo.valor)"
                                       ></dd>
-                                    </template>
+                                      <button
+                                        x-show="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)"
+                                        type="button"
+                                        @click.stop.prevent="abrirIconeDocumentos({ tabela: item.tabela, registro: item.registro, colunas: item.colunas, contextoLinhas: [item.registro], indice: 0, numeroProcesso: campo.valor })"
+                                        title="Abrir documentos complementares do processo"
+                                        class="text-xl leading-none shrink-0 hover:scale-110 transition-transform"
+                                      >📁</button>
+                                    </div>
                                   </div>
                                 </template>
                               </dl>
@@ -367,20 +358,16 @@
                               <tr :class="idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'">
                                 <template x-for="col in colunasBuscaGrupo(grupo, linha).map(c => c.nome || c)" :key="col">
                                   <td class="px-3 py-1.5 max-w-xs truncate" :title="exibirValor(grupo.tabela, col, linha[col])">
-                                    <a
-                                      x-show="ehColunaNumeroProcesso(col) && numeroProcessoTemDocumentos(linha[col])"
-                                      href="#"
-                                      @click.stop.prevent="abrirDetalheBusca(grupo.tabela, linha, colunasBuscaGrupo(grupo, linha), grupo.registros, idx)"
-                                      title="Processo com documentos complementares — clique para acessar"
-                                      class="text-blue-600 font-semibold hover:underline"
-                                    >
+                                    <span class="flex items-center gap-1.5">
                                       <span x-text="exibirComLabel(grupo.tabela, col, linha[col])"></span>
-                                      <span class="text-xs">📁</span>
-                                    </a>
-                                    <span
-                                      x-show="!(ehColunaNumeroProcesso(col) && numeroProcessoTemDocumentos(linha[col]))"
-                                      x-text="exibirComLabel(grupo.tabela, col, linha[col])"
-                                    ></span>
+                                      <button
+                                        x-show="ehColunaNumeroProcesso(col) && numeroProcessoTemDocumentos(linha[col])"
+                                        type="button"
+                                        @click.stop.prevent="abrirIconeDocumentos({ tabela: grupo.tabela, registro: linha, colunas: colunasBuscaGrupo(grupo, linha), contextoLinhas: grupo.registros, indice: idx, numeroProcesso: linha[col] })"
+                                        title="Abrir documentos complementares do processo"
+                                        class="text-xl leading-none shrink-0 hover:scale-110 transition-transform"
+                                      >📁</button>
+                                    </span>
                                   </td>
                                 </template>
                               </tr>
@@ -405,21 +392,18 @@
                                   <template x-for="campo in camposCardBuscaGlobalResumido(grupo, linha)" :key="campo.nome">
                                     <span class="flex items-center gap-1 min-w-0">
                                       <span class="text-xs text-gray-500 shrink-0" x-text="(campo.rotulo || exibirNomeCampo(campo.nome)) + ':'"></span>
-                                      <a
-                                        x-show="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)"
-                                        href="#"
-                                        @click.stop.prevent="abrirDetalheBusca(grupo.tabela, linha, colunasBuscaGrupo(grupo, linha), grupo.registros, idx)"
-                                        title="Processo com documentos complementares — clique para acessar"
-                                        class="text-xs font-semibold truncate max-w-xs text-blue-600 hover:underline"
-                                      >
-                                        <span x-text="exibirComLabel(grupo.tabela, campo.nome, campo.valor)"></span> 📁
-                                      </a>
                                       <span
-                                        x-show="!(ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor))"
                                         class="text-xs font-semibold truncate max-w-xs"
                                         :title="exibirValor(grupo.tabela, campo.nome, campo.valor)"
                                         x-text="exibirComLabel(grupo.tabela, campo.nome, campo.valor)"
                                       ></span>
+                                      <button
+                                        x-show="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)"
+                                        type="button"
+                                        @click.stop.prevent="abrirIconeDocumentos({ tabela: grupo.tabela, registro: linha, colunas: colunasBuscaGrupo(grupo, linha), contextoLinhas: grupo.registros, indice: idx, numeroProcesso: campo.valor })"
+                                        title="Abrir documentos complementares do processo"
+                                        class="text-xl leading-none shrink-0 hover:scale-110 transition-transform"
+                                      >📁</button>
                                     </span>
                                   </template>
                                 </div>
@@ -446,28 +430,22 @@
                                 <template x-for="campo in camposCardBuscaGlobalExpandido(grupo, linha)" :key="campo.nome">
                                   <div class="min-w-0">
                                     <dt class="font-bold text-gray-500 uppercase tracking-wide truncate" x-text="campo.rotulo || exibirNomeCampo(campo.nome)"></dt>
-                                    <template x-if="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)">
-                                      <dd class="mt-0.5 break-words">
-                                        <a
-                                          href="#"
-                                          @click.stop.prevent="abrirDetalheBusca(grupo.tabela, linha, colunasBuscaGrupo(grupo, linha), grupo.registros, idx)"
-                                          title="Processo com documentos complementares — clique para acessar"
-                                          class="text-blue-600 font-semibold hover:underline"
-                                        >
-                                          <span x-text="exibirComLabel(grupo.tabela, campo.nome, campo.valor)"></span>
-                                          <span class="text-xs">📁</span>
-                                        </a>
-                                      </dd>
-                                    </template>
-                                    <template x-if="!(ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor))">
+                                    <div class="mt-0.5 flex items-center gap-1.5">
                                       <dd
-                                        class="mt-0.5 break-words"
+                                        class="break-words"
                                         :class="ehFkValidoNaTabela(grupo.tabela, campo.nome, campo.valor) ? 'text-primary cursor-pointer hover:underline' : 'text-gray-900'"
                                         :title="exibirValor(grupo.tabela, campo.nome, campo.valor)"
                                         @click="if(ehFkValidoNaTabela(grupo.tabela, campo.nome, campo.valor)) abrirFk($event, grupo.tabela, campo.nome, campo.valor)"
                                         x-text="exibirComLabel(grupo.tabela, campo.nome, campo.valor)"
                                       ></dd>
-                                    </template>
+                                      <button
+                                        x-show="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)"
+                                        type="button"
+                                        @click.stop.prevent="abrirIconeDocumentos({ tabela: grupo.tabela, registro: linha, colunas: colunasBuscaGrupo(grupo, linha), contextoLinhas: grupo.registros, indice: idx, numeroProcesso: campo.valor })"
+                                        title="Abrir documentos complementares do processo"
+                                        class="text-xl leading-none shrink-0 hover:scale-110 transition-transform"
+                                      >📁</button>
+                                    </div>
                                   </div>
                                 </template>
                               </dl>
@@ -676,16 +654,15 @@
                     <tr :class="indice % 2 === 0 ? 'bg-white' : 'bg-gray-50'" class="hover:bg-blue-50">
                       <template x-for="col in colunasExibidas" :key="col.nome">
                         <td class="px-3 py-1.5 max-w-xs" :class="ehFkValido(col.nome, linha[col.nome]) ? 'cursor-pointer hover:bg-blue-200' : ''" @click="if(ehFkValido(col.nome, linha[col.nome])) abrirFk($event, tabelaSelecionada, col.nome, linha[col.nome])">
-                          <div :title="exibirValor(tabelaSelecionada, col.nome, linha[col.nome])">
-                            <template x-if="ehColunaNumeroProcesso(col.nome) && numeroProcessoTemDocumentos(linha[col.nome])">
-                              <a href="#" @click.stop.prevent="abrirDetalheIndice(indice)" title="Processo com documentos complementares — clique para acessar" class="text-blue-600 font-semibold hover:underline">
-                                <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
-                                <span class="text-xs">📁</span>
-                              </a>
-                            </template>
-                            <template x-if="!(ehColunaNumeroProcesso(col.nome) && numeroProcessoTemDocumentos(linha[col.nome]))">
-                              <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
-                            </template>
+                          <div :title="exibirValor(tabelaSelecionada, col.nome, linha[col.nome])" class="flex items-center gap-1.5">
+                            <span x-text="exibirComLabel(tabelaSelecionada, col.nome, linha[col.nome])"></span>
+                            <button
+                              x-show="ehColunaNumeroProcesso(col.nome) && numeroProcessoTemDocumentos(linha[col.nome])"
+                              type="button"
+                              @click.stop.prevent="abrirIconeDocumentos({ tabela: tabelaSelecionada, registro: linha, colunas: colunasOriginais, contextoLinhas: linhas, indice, numeroProcesso: linha[col.nome] })"
+                              title="Abrir documentos complementares do processo"
+                              class="text-xl leading-none shrink-0 hover:scale-110 transition-transform"
+                            >📁</button>
                             <span x-show="ehFkValido(col.nome, linha[col.nome])" class="text-primary text-lg leading-none"> ⧉</span>
                           </div>
                         </td>
@@ -694,9 +671,9 @@
                         <button @click="abrirDetalheIndice(indice)" class="bg-primary text-white rounded px-2 py-1 text-xs hover:bg-primary-dark">👁️</button>
                         <button
                           x-show="linhaTemNumeroProcesso(linha)"
-                          @click="abrirDetalheIndice(indice)"
-                          title="Documentos do processo"
-                          class="bg-gray-100 text-gray-700 rounded px-2 py-1 text-xs hover:bg-gray-200"
+                          @click="abrirIconeDocumentos({ tabela: tabelaSelecionada, registro: linha, colunas: colunasOriginais, contextoLinhas: linhas, indice, numeroProcesso: numeroProcessoDaLinha(linha) })"
+                          title="Abrir documentos complementares do processo"
+                          class="bg-gray-100 text-gray-700 rounded px-2 py-1 text-base hover:bg-gray-200"
                         >📁</button>
                       </td>
                     </tr>
@@ -717,33 +694,23 @@
                       @click="alternarCardExpandido(indice)"
                       :class="modoAvancado ? 'py-2' : 'py-3'"
                     >
-                      <div class="flex flex-wrap gap-x-6 gap-y-1 flex-1 min-w-0">
+                      <div class="flex flex-wrap gap-x-6 gap-y-1 flex-1 min-w-0 items-center">
                         <span class="text-xs font-semibold text-gray-400 shrink-0" x-text="'#' + (((pagina - 1) * porPagina) + indice + 1)"></span>
-                        <span
+                        <button
                           x-show="linhaTemNumeroProcesso(linha)"
-                          title="Documentos do processo disponíveis"
-                          class="text-sm shrink-0"
-                        >📁</span>
+                          type="button"
+                          @click.stop.prevent="abrirIconeDocumentos({ tabela: tabelaSelecionada, registro: linha, colunas: colunasOriginais, contextoLinhas: linhas, indice, numeroProcesso: numeroProcessoDaLinha(linha) })"
+                          title="Abrir documentos complementares do processo"
+                          class="text-2xl leading-none shrink-0 hover:scale-110 transition-transform"
+                        >📁</button>
                         <template x-for="campo in camposCardResumido(linha, colunasExibidas)" :key="campo.nome">
                           <span class="flex items-center gap-1 min-w-0">
                             <span class="text-xs text-gray-500 shrink-0" :class="modoAvancado ? '' : 'font-medium'" x-text="(campo.rotulo || exibirNomeCampo(campo.nome)) + ':'"></span>
-                            <template x-if="ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor)">
-                              <a
-                                href="#"
-                                @click.stop.prevent="abrirDetalheIndice(indice)"
-                                title="Processo com documentos complementares — clique para acessar"
-                                class="text-sm font-semibold text-blue-600 hover:underline truncate max-w-xs"
-                              >
-                                <span x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"></span> 📁
-                              </a>
-                            </template>
-                            <template x-if="!(ehColunaNumeroProcesso(campo.nome) && numeroProcessoTemDocumentos(campo.valor))">
-                              <span
-                                class="text-sm font-semibold truncate max-w-xs"
-                                :title="exibirValor(tabelaSelecionada, campo.nome, campo.valor)"
-                                x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"
-                              ></span>
-                            </template>
+                            <span
+                              class="text-sm font-semibold truncate max-w-xs"
+                              :title="exibirValor(tabelaSelecionada, campo.nome, campo.valor)"
+                              x-text="exibirComLabel(tabelaSelecionada, campo.nome, campo.valor)"
+                            ></span>
                           </span>
                         </template>
                       </div>
