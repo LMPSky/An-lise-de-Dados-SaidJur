@@ -345,6 +345,7 @@ function app() {
         'Publicações': [],
         'Audiências': [],
         'Pedidos e Andamentos': [],
+        'Outros Resultados': [],
       };
 
       const primeiraLinha = (registro, chaves) => {
@@ -396,7 +397,19 @@ function app() {
               'Andamento': primeiraLinha(registro, ['progress_text', 'status', 'instance02', 'instance01']),
               'Valor': primeiraLinha(registro, ['instance01_amount', 'amount', 'value']),
             };
+          } else {
+            // Tabela sem mapeamento específico nesta visão simplificada (ex: não é
+            // lawsuits/publicationxml/hearingcontrol/pedidos2lawsuit). Sem este
+            // fallback, o resultado era contado no resumo ("N grupo(s) de
+            // resultado(s)") mas não aparecia em lugar nenhum da tela — o usuário
+            // via a busca "encontrar" algo que nunca era exibido. Aqui garantimos
+            // que todo resultado encontrado apareça, usando o resumo genérico já
+            // existente (mesma lógica usada como fallback em garantirResumoSimplesVisivel).
+            nomeGrupo = 'Outros Resultados';
+            item = {};
           }
+
+          if (!grupos[nomeGrupo]) grupos[nomeGrupo] = [];
 
           if (nomeGrupo && item) {
             const colunas = this.colunasBuscaGrupo(grupo, registro);
