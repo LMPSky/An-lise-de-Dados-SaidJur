@@ -51,12 +51,29 @@ class TestStatusDocumentos:
     def test_status_habilitado(self, client: TestClient) -> None:
         resp = client.get("/api/documentos/status")
         assert resp.status_code == 200
-        assert resp.json() == {"habilitado": True}
+        assert resp.json() == {"habilitado": True, "diretorio_acessivel": True}
 
     def test_status_desabilitado(self, client_desabilitado: TestClient) -> None:
         resp = client_desabilitado.get("/api/documentos/status")
         assert resp.status_code == 200
-        assert resp.json() == {"habilitado": False}
+        assert resp.json() == {"habilitado": False, "diretorio_acessivel": False}
+
+    def test_status_habilitado_mas_diretorio_inacessivel(self, tmp_path, monkeypatch) -> None:
+        import src.documentos as docmod
+
+        caminho_inexistente = tmp_path / "nao-existe"
+        monkeypatch.setitem(docmod.CONFIG, "documentos", {
+            "diretorio_base": str(caminho_inexistente),
+            "habilitado": True,
+        })
+        docmod._CACHE_NUMEROS_DISPONIVEIS = None
+
+        from src.api.main import app
+
+        with TestClient(app, raise_server_exceptions=True) as c:
+            resp = c.get("/api/documentos/status")
+        assert resp.status_code == 200
+        assert resp.json() == {"habilitado": True, "diretorio_acessivel": False}
 
 
 class TestListarNumerosProcessoDisponiveis:

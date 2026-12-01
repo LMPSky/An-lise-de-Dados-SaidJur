@@ -58,6 +58,25 @@ def diretorio_base_configurado() -> Path | None:
     return Path(caminho)
 
 
+def diretorio_base_acessivel() -> bool:
+    """Verifica se o diretório base configurado existe e é acessível pelo servidor.
+
+    Útil para diagnosticar problemas de acesso remoto aos documentos: como a
+    pasta é lida sempre pelo processo do servidor (nunca pelo computador do
+    usuário que acessa via navegador), um caminho inacessível aqui — ex: uma
+    unidade de rede mapeada que não está disponível na sessão em que o
+    servidor roda — afeta igualmente todos os clientes, independente de qual
+    computador local está sendo usado para acessar a aplicação.
+    """
+    base = diretorio_base_configurado()
+    if base is None:
+        return False
+    try:
+        return base.is_dir()
+    except OSError:
+        return False
+
+
 # Caracteres aceitos em um número de processo (formato CNJ: dígitos, pontos
 # e hífens, ex: "0000003-16.2025.5.07.0015") ou em nomes de pasta legados
 # equivalentes. Qualquer outro caractere (incluindo barras e "..") é rejeitado.

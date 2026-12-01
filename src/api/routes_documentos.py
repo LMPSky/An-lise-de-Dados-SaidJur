@@ -14,6 +14,7 @@ from src.documentos import (
     DocumentosDesabilitadosError,
     NomeArquivoInvalidoError,
     NumeroProcessoInvalidoError,
+    diretorio_base_acessivel,
     diretorio_base_configurado,
     gerar_zip_processo,
     listar_documentos_processo,
@@ -30,8 +31,20 @@ logger = logging.getLogger("saidjur.documentos")
     summary="Verifica se a funcionalidade de documentos externos está habilitada",
 )
 async def get_status_documentos() -> dict:
-    """Retorna se o acesso a documentos externos está habilitado nesta instância."""
-    return {"habilitado": diretorio_base_configurado() is not None}
+    """Retorna se o acesso a documentos externos está habilitado nesta instância.
+
+    ``diretorio_acessivel`` indica se o diretório base configurado existe e é
+    legível pelo processo do servidor neste momento — útil para diagnosticar
+    problemas de acesso (ex: unidade de rede mapeada indisponível na sessão
+    em que o servidor roda), já que essa checagem é sempre feita no servidor
+    e reflete o mesmo resultado para qualquer computador que acesse a
+    aplicação pela rede local.
+    """
+    habilitado = diretorio_base_configurado() is not None
+    return {
+        "habilitado": habilitado,
+        "diretorio_acessivel": await run_in_threadpool(diretorio_base_acessivel) if habilitado else False,
+    }
 
 
 @router.get(
